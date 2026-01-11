@@ -4,8 +4,10 @@ A Python clone of the classic Asteroids game, inspired by the Perl implementatio
 
 ## Features
 - **Classic Vector Style**: White wireframe graphics on a black background.
+- **Progressive Waves**: Levels increase in difficulty with faster asteroids and more frequent enemy sightings.
 - **Physics**: Wrap-around screen movement, linear momentum, and friction.
 - **Enemies**: Multi-sized asteroids that split when hit and a hostile enemy saucer that shoots back.
+- **Arcade Scoreboard**: Keep track of the top 10 scores, including the maximum level reached.
 - **Controls**: Traditional tank-style controls (Rotate and Thrust).
 
 ## Controls

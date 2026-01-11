@@ -41,23 +41,36 @@ class Game:
         self.enemy_spawn_timer = 0
         self.particles = ParticleSystem()
         self.score = 0
+        self.level = 1
         self.name_entry = [0, 0, 0] # Indices for AAA
         self.name_char_index = 0
         self.chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
         self.game_over = False
         
-        # Spawn initial asteroids
-        for _ in range(5):
+        self.start_level()
+
+    def start_level(self):
+        # Clear existing entities if needed
+        self.bullets = []
+        self.enemy_bullets = []
+        self.asteroids = []
+        self.enemy_ship = None
+        
+        # Spawn asteroids based on level
+        num_asteroids = 2 + self.level # Start with 3 at lvl 1
+        for _ in range(num_asteroids):
             self.spawn_asteroid()
 
     def spawn_asteroid(self):
+        # Speed increases with level
+        speed_multiplier = 1.0 + (self.level - 1) * 0.2
         # Spawn away from player
         while True:
             x = random.randint(0, SCREEN_WIDTH)
             y = random.randint(0, SCREEN_HEIGHT)
             spawn_pos = pygame.Vector2(x, y)
             if spawn_pos.distance_to(self.player.pos) > 100:
-                self.asteroids.append(Asteroid(x, y, 3))
+                self.asteroids.append(Asteroid(x, y, 3, speed_multiplier))
                 break
 
     def handle_input(self):
@@ -96,7 +109,7 @@ class Game:
             self.name_char_index = (self.name_char_index + 1) % 3
         elif event.key == pygame.K_RETURN:
             name = "".join([self.chars[i] for i in self.name_entry])
-            self.high_scores = add_high_score(name, self.score, self.high_scores)
+            self.high_scores = add_high_score(name, self.score, self.level, self.high_scores)
             save_high_scores(self.high_scores)
             self.state = STATE_HIGH_SCORES
 
@@ -135,8 +148,8 @@ class Game:
         
         # Spawn new asteroids if all are destroyed
         if not self.asteroids:
-            for _ in range(5):
-                self.spawn_asteroid()
+            self.level += 1
+            self.start_level()
 
     def check_collisions(self):
         # Bullet - Asteroid collisions
@@ -206,7 +219,7 @@ class Game:
                 self.enemy_ship = None
         else:
             self.enemy_spawn_timer += dt
-            if self.enemy_spawn_timer >= ENEMY_SHIP_INTERVAL:
+            if self.enemy_spawn_timer >= max(5.0, ENEMY_SHIP_INTERVAL - self.level):
                 self.enemy_spawn_timer = 0
                 self.enemy_ship = EnemyShip(random.randint(50, SCREEN_HEIGHT - 50))
 
@@ -231,7 +244,9 @@ class Game:
     def draw_ui(self):
         font = pygame.font.SysFont("Arial", 24)
         score_text = font.render(f"Score: {self.score}", True, WHITE)
+        level_text = font.render(f"Level: {self.level}", True, WHITE)
         self.screen.blit(score_text, (10, 10))
+        self.screen.blit(level_text, (10, 40))
 
         if self.state == STATE_GAME_OVER:
             self.draw_game_over()
@@ -284,10 +299,13 @@ class Game:
         
         small_font = pygame.font.SysFont("Arial", 24)
         for i, entry in enumerate(self.high_scores):
+            y = 120 + i * 30
             name_text = small_font.render(f"{i+1}. {entry['name']}", True, WHITE)
-            score_text = small_font.render(str(entry['score']), True, WHITE)
-            self.screen.blit(name_text, (SCREEN_WIDTH // 2 - 100, 120 + i * 30))
-            self.screen.blit(score_text, (SCREEN_WIDTH // 2 + 50, 120 + i * 30))
+            score_text = small_font.render(f"Score: {entry['score']}", True, WHITE)
+            level_text = small_font.render(f"Lvl: {entry.get('level', 1)}", True, WHITE)
+            self.screen.blit(name_text, (SCREEN_WIDTH // 2 - 180, y))
+            self.screen.blit(score_text, (SCREEN_WIDTH // 2 - 20, y))
+            self.screen.blit(level_text, (SCREEN_WIDTH // 2 + 120, y))
             
         prompt = small_font.render("Press 'SPACE' to Play Again", True, WHITE)
         self.screen.blit(prompt, (SCREEN_WIDTH // 2 - 120, SCREEN_HEIGHT - 50))
